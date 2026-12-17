@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CV-058 | Scene Text Lab</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d2a39;
+      --muted: #65717c;
+      --paper: #f3f1ec;
+      --card: #fffefa;
+      --line: #ddd9d0;
+      --navy: #1c2b3d;
+      --teal: #37a69b;
+      --amber: #e4aa56;
+      --red: #ef624f;
+      --green: #62ad76;
+      --shadow: 0 8px 26px rgba(29, 42, 57, .06);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.45 Inter, Segoe UI, Arial, sans-serif; }
+    button, input { font: inherit; }
+    .shell { max-width: 1440px; margin: auto; padding: 28px 34px 48px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 30px; }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: .08em; font-size: 12px; }
+    .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; color: #fff; background: var(--navy); font-size: 15px; }
+    .status { border: 1px solid #c9ded8; background: #e9f4ef; color: #277268; border-radius: 99px; padding: 7px 12px; font-size: 12px; font-weight: 700; }
+    .hero { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 24px; }
+    .eyebrow { color: #427e79; font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { margin: 6px 0 8px; font-size: clamp(30px, 4vw, 46px); line-height: 1.05; letter-spacing: -.04em; }
+    .hero p { max-width: 720px; margin: 0; color: var(--muted); }
+    .byline { margin-top: 10px; color: var(--muted); font-size: 13px; font-weight: 700; }
+    .hero-note { max-width: 260px; color: var(--muted); font-size: 12px; text-align: right; }
+    .grid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 18px; align-items: start; }
+    .stack { display: grid; gap: 18px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
+    .card-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 17px 18px 13px; border-bottom: 1px solid #eeeae2; }
+    .card-head h2 { margin: 0; font-size: 15px; letter-spacing: -.01em; }
+    .card-head p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+    .card-body { padding: 16px 18px 18px; }
+    .drop { border: 1.5px dashed #b8c8c4; background: #f5f8f4; border-radius: 13px; padding: 20px 14px; text-align: center; transition: .15s ease; }
+    .drop.over { border-color: var(--teal); background: #eaf5f1; }
+    .drop-icon { display: grid; place-items: center; width: 42px; height: 42px; margin: 0 auto 9px; border-radius: 12px; background: #e0eeea; color: #347d75; font-size: 20px; }
+    .drop strong { display: block; font-size: 13px; }
+    .drop small { color: var(--muted); font-size: 11px; }
+    .actions { display: flex; gap: 8px; margin-top: 12px; }
+    .btn { border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); padding: 9px 11px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn:hover { border-color: #9eaaa9; transform: translateY(-1px); }
+    .btn.primary { border-color: var(--navy); background: var(--navy); color: #fff; }
+    .btn.full { flex: 1; }
+    .file-name { min-height: 18px; margin: 10px 0 0; overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .control { margin-top: 17px; }
+    .control:first-child { margin-top: 0; }
+    .control-label { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: 12px; font-weight: 700; }
+    .control-label span:last-child { color: #367f77; font-variant-numeric: tabular-nums; }
+    input[type=range] { width: 100%; accent-color: #31978b; }
+    .hint { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: 11px; }
+    .legend span { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+    .dot.teal { background: var(--teal); } .dot.red { background: var(--red); } .dot.green { background: var(--green); }
+    .right-col { display: grid; gap: 18px; min-width: 0; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .stat { padding: 15px 16px; border-radius: 13px; border: 1px solid var(--line); background: #fffefa; }
+    .stat-label { color: var(--muted); font-size: 11px; font-weight: 700; }
+    .stat-value { margin-top: 4px; font-size: 24px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .stat-sub { margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 14px; }
+    .views.has-model { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .view { min-width: 0; border: 1px solid #e9e5dc; border-radius: 12px; overflow: hidden; background: #f6f5f0; }
+    .view-title { padding: 10px 11px 8px; font-size: 12px; font-weight: 800; }
+    .view-title small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; font-weight: 500; }
+    .canvas-wrap { min-height: 180px; display: grid; place-items: center; background: #e9e7e0; }
+    canvas { display: block; max-width: 100%; max-height: 360px; width: auto; height: auto; }
+    .empty-canvas { padding: 26px; color: #7a858d; text-align: center; font-size: 12px; }
+    .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; padding: 18px; }
+    .step { position: relative; padding: 0 12px; border-left: 1px solid #e7e3da; }
+    .step:first-child { border-left: 0; padding-left: 0; }
+    .step-num { width: 25px; height: 25px; display: grid; place-items: center; border-radius: 8px; background: #e8f1ed; color: #377e75; font-size: 11px; font-weight: 800; }
+    .step strong { display: block; margin-top: 8px; font-size: 11px; }
+    .step p { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+    .eval-grid { display: grid; grid-template-columns: minmax(250px, .85fr) minmax(0, 1.15fr); gap: 18px; }
+    .metric-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    .metric-table th, .metric-table td { padding: 8px 6px; border-bottom: 1px solid #eeeae2; text-align: right; font-variant-numeric: tabular-nums; }
+    .metric-table th:first-child, .metric-table td:first-child { text-align: left; }
+    .metric-table th { color: var(--muted); font-weight: 700; }
+    .empty-eval { color: var(--muted); font-size: 12px; }
+    .study-row { display: grid; grid-template-columns: 115px 1fr 45px; gap: 8px; align-items: center; margin: 8px 0; font-size: 10px; }
+    .bar-bg { height: 9px; border-radius: 99px; background: #e9e6dd; overflow: hidden; }
+    .bar { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #50b2a5, #e4aa56); }
+    .alert { display: none; margin-top: 12px; padding: 10px 12px; border: 1px solid #f0c7bd; border-radius: 10px; background: #fff2ee; color: #a64535; font-size: 12px; }
+    .footnote { color: var(--muted); font-size: 10px; }
+    .kbd { padding: 2px 5px; border-radius: 5px; background: #efede6; font: 10px ui-monospace, Consolas, monospace; }
+    @media (max-width: 1080px) { .grid { grid-template-columns: 280px minmax(0,1fr); } .views, .views.has-model { grid-template-columns: 1fr; } .canvas-wrap { min-height: 140px; } }
+    @media (max-width: 780px) { .shell { padding: 18px 14px 30px; } .hero { display: block; } .hero-note { margin-top: 12px; text-align: left; } .grid { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(2,1fr); } .pipeline { grid-template-columns: 1fr; gap: 12px; } .step { padding: 0 0 0 12px; border-left: 1px solid #e7e3da; } .step:first-child { padding-left: 12px; border-left: 1px solid #e7e3da; } .eval-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">CV</div><span>COM404 · COMPUTER VISION</span></div>
+      <div class="status">● LOCAL DASHBOARD</div>
+    </header>
+
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Project CV-058 · Documents</div>
+        <h1>Scene Text Lab</h1>
+        <p>See how MSER turns a sign image into word boxes. Explore candidate regions, compare the baseline with the full method, and review measured dataset results.</p>
+        <div class="byline"><bdi>حسين خليل ابراهيم</bdi> · Computer Engineering</div>
+      </div>
+      <div class="hero-note">Images stay on this computer. Uploaded pictures are processed by the local Python server.</div>
+    </section>
+
+    <div class="grid">
+      <aside class="stack">
+        <section class="card">
+          <div class="card-head"><div><h2>Image input</h2><p>Drop a sign photo or use the sample</p></div></div>
+          <div class="card-body">
+            <div class="drop" id="dropZone">
+              <div class="drop-icon">↥</div>
+              <strong>Drop an image here</strong>
+              <small>PNG, JPG, or WebP · up to 16 MB</small>
+              <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" hidden>
+              <div class="actions"><button class="btn full" id="chooseBtn">Choose image</button><button class="btn full" id="sampleBtn">Load sample</button></div>
+            </div>
+            <div class="file-name" id="fileName">No image selected</div>
+            <div class="control">
+              <div class="control-label"><label for="delta">MSER Δ</label><span id="deltaValue">5</span></div>
+              <input id="delta" type="range" min="1" max="12" value="5">
+              <p class="hint">Controls how many intensity levels MSER tests.</p>
+            </div>
+            <div class="control">
+              <div class="control-label"><label for="variation">Max variation</label><span id="variationValue">0.25</span></div>
+              <input id="variation" type="range" min="5" max="60" value="25">
+              <p class="hint">Lower values keep more stable regions.</p>
+            </div>
+            <div class="control">
+              <div class="control-label"><label for="gap">Word grouping gap</label><span id="gapValue">1.8× height</span></div>
+              <input id="gap" type="range" min="5" max="30" value="18">
+              <p class="hint">Maximum horizontal gap used to join characters.</p>
+            </div>
+            <div class="actions"><button class="btn primary full" id="runBtn">Analyze image</button></div>
+            <p class="hint" id="modelNote">Trained classifier: checking…</p>
+            <div class="alert" id="errorBox"></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><div><h2>How to read the overlays</h2><p>Each view answers a different question</p></div></div>
+          <div class="card-body legend">
+            <span><i class="dot teal"></i>Filtered character regions</span>
+            <span><i class="dot red"></i>Detected word boxes</span>
+            <span><i class="dot green"></i>Ground truth, when available</span>
+            <p class="footnote">A photo upload has no ground-truth labels, so it shows detections only. Precision and recall come from the labeled dataset evaluation below.</p>
+          </div>
+        </section>
+      </aside>
+
+      <section class="right-col">
+        <div class="stats">
+          <div class="stat"><div class="stat-label">FILTERED REGIONS</div><div class="stat-value" id="regionCount">—</div><div class="stat-sub" id="polarityCount">positive / negative</div></div>
+          <div class="stat"><div class="stat-label">BASELINE WORD BOXES</div><div class="stat-value" id="baselineCount">—</div><div class="stat-sub">positive polarity only</div></div>
+          <div class="stat"><div class="stat-label">FULL METHOD BOXES</div><div class="stat-value" id="fullCount">—</div><div class="stat-sub">both polarities + grouping</div></div>
+          <div class="stat"><div class="stat-label">PROCESSING TIME</div><div class="stat-value" id="timeValue">—</div><div class="stat-sub">for the selected image</div></div>
+        </div>
+
+        <section class="card">
+          <div class="card-head"><div><h2>Visual comparison</h2><p>From image to candidate regions to final word boxes</p></div><div class="legend"><span><i class="dot teal"></i>regions</span><span><i class="dot red"></i>word boxes</span></div></div>
+          <div class="views" id="views">
+            <article class="view"><div class="view-title">01 · Filtered regions<small>Character-like MSER proposals</small></div><div class="canvas-wrap" id="emptyRegions"><div class="empty-canvas">Load an image to inspect candidate regions.</div></div><canvas id="regionsCanvas" hidden></canvas></article>
+            <article class="view"><div class="view-title">02 · Baseline<small>Original image only: finds light text on dark</small></div><div class="canvas-wrap" id="emptyBaseline"><div class="empty-canvas">The baseline groups positive-polarity regions.</div></div><canvas id="baselineCanvas" hidden></canvas></article>
+            <article class="view"><div class="view-title">03 · Full method<small>Positive + inverse polarity, then grouping</small></div><div class="canvas-wrap" id="emptyFull"><div class="empty-canvas">The full method checks both light and dark text.</div></div><canvas id="fullCanvas" hidden></canvas></article>
+            <article class="view" id="trainedView" hidden><div class="view-title">04 · Trained classifier<small id="trainedNote">A learned model replaces the hand-set filters</small></div><div class="canvas-wrap" id="emptyTrained"><div class="empty-canvas">The trained classifier view appears after an analysis.</div></div><canvas id="trainedCanvas" hidden></canvas></article>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><div><h2>Pipeline map</h2><p>What the program does to each image</p></div></div>
+          <div class="pipeline">
+            <div class="step"><div class="step-num">1</div><strong>Read image</strong><p>Keep the scene and convert it to grayscale.</p></div>
+            <div class="step"><div class="step-num">2</div><strong>Find regions</strong><p>Run MSER on grayscale and its inverse.</p></div>
+            <div class="step"><div class="step-num">3</div><strong>Filter regions</strong><p>Check shape, solidity, and stroke width, or score each region with the trained classifier.</p></div>
+            <div class="step"><div class="step-num">4</div><strong>Group characters</strong><p>Join aligned nearby regions into word boxes.</p></div>
+            <div class="step"><div class="step-num">5</div><strong>Evaluate</strong><p>Compare boxes with labels at IoU 0.5.</p></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><div><h2>Dataset evaluation</h2><p>Scores from the labeled run, separate from the photo preview</p></div><div class="status" id="evalStatus">CHECKING RESULTS</div></div>
+          <div class="card-body eval-grid">
+            <div id="metricsPanel"><div class="empty-eval">Loading saved metrics…</div></div>
+            <div id="studyPanel"><div class="empty-eval">Loading parameter study…</div></div>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const dropZone = document.getElementById('dropZone');
+    const errorBox = document.getElementById('errorBox');
+    let currentImageData = '';
+    let debounceTimer = null;
+
+    function setError(message) {
+      errorBox.textContent = message || '';
+      errorBox.style.display = message ? 'block' : 'none';
+    }
+
+    function formatScore(value) {
+      return Number.isFinite(Number(value)) ? (Number(value) * 100).toFixed(1) + '%' : '—';
+    }
+
+    function draw(canvasId, placeholderId, dataUrl, boxes, color, lineWidth) {
+      const canvas = document.getElementById(canvasId);
+      const placeholder = document.getElementById(placeholderId);
+      const image = new Image();
+      image.onload = () => {
+        const scale = Math.min(1, 1400 / image.naturalWidth, 900 / image.naturalHeight);
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        canvas.style.width = '100%';
+        canvas.style.height = 'auto';
+        const context = canvas.getContext('2d');
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        context.lineWidth = lineWidth;
+        context.strokeStyle = color;
+        context.fillStyle = color;
+        for (const box of boxes) {
+          const [x1, y1, x2, y2] = box;
+          context.strokeRect(x1 * scale, y1 * scale, (x2 - x1) * scale, (y2 - y1) * scale);
+        }
+        canvas.hidden = false;
+        placeholder.hidden = true;
+      };
+      image.src = dataUrl;
+    }
+
+    async function analyze() {
+      if (!currentImageData) {
+        setError('Choose an image or load the built-in sample first.');
+        return;
+      }
+      setError('');
+      document.getElementById('runBtn').textContent = 'Analyzing…';
+      document.getElementById('runBtn').disabled = true;
+      const payload = {
+        image: currentImageData,
+        delta: Number(document.getElementById('delta').value),
+        max_variation: Number(document.getElementById('variation').value) / 100,
+        max_gap_height_ratio: Number(document.getElementById('gap').value) / 10,
+      };
+      try {
+        const response = await fetch('/api/analyze', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)});
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Analysis failed');
+        document.getElementById('regionCount').textContent = (result.positive_regions + result.negative_regions).toLocaleString();
+        document.getElementById('polarityCount').textContent = `${result.positive_regions} positive · ${result.negative_regions} inverse`;
+        document.getElementById('baselineCount').textContent = result.baseline_boxes.length;
+        document.getElementById('fullCount').textContent = result.full_boxes.length;
+        document.getElementById('timeValue').textContent = result.elapsed_ms + ' ms';
+        draw('regionsCanvas', 'emptyRegions', currentImageData, result.candidate_boxes, '#37a69b', 1.25);
+        draw('baselineCanvas', 'emptyBaseline', currentImageData, result.baseline_boxes, '#ef624f', 2.5);
+        draw('fullCanvas', 'emptyFull', currentImageData, result.full_boxes, '#ef624f', 2.5);
+        const trainedView = document.getElementById('trainedView');
+        const hasModel = Array.isArray(result.trained_boxes);
+        trainedView.hidden = !hasModel;
+        document.getElementById('views').classList.toggle('has-model', hasModel);
+        if (hasModel) {
+          document.getElementById('trainedNote').textContent = `Learned model replaces the hand-set filters · ${result.trained_boxes.length} word boxes`;
+          draw('trainedCanvas', 'emptyTrained', currentImageData, result.trained_boxes, '#ef624f', 2.5);
+        }
+      } catch (error) {
+        setError(error.message);
+      } finally {
+        document.getElementById('runBtn').textContent = 'Analyze image';
+        document.getElementById('runBtn').disabled = false;
+      }
+    }
+
+    function loadFile(file) {
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        setError('Choose a supported image file.');
+        return;
+      }
+      if (file.size > 16 * 1024 * 1024) {
+        setError('This dashboard accepts images up to 16 MB.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        currentImageData = String(reader.result);
+        document.getElementById('fileName').textContent = file.name;
+        setError('');
+        analyze();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function loadSample() {
+      setError('');
+      try {
+        const response = await fetch('/api/sample', {method: 'POST'});
+        const result = await response.json();
+        currentImageData = result.image;
+        document.getElementById('fileName').textContent = 'Built-in synthetic sample · not dataset data';
+        await analyze();
+      } catch (error) {
+        setError(error.message);
+      }
+    }
+
+    async function loadResults() {
+      const metricsPanel = document.getElementById('metricsPanel');
+      const studyPanel = document.getElementById('studyPanel');
+      try {
+        const response = await fetch('/api/results');
+        const data = await response.json();
+        const metrics = data.metrics;
+        const modelNote = document.getElementById('modelNote');
+        if (data.model && data.model.available) {
+          const info = data.model.training || {};
+          const source = info.synthetic ? 'trained on generated test images, not real data' : `trained ${info.trained_on || ''} on ${info.training_images || '?'} images`;
+          modelNote.textContent = `Trained classifier: loaded (${source}).`;
+        } else if (data.model && data.model.error) {
+          modelNote.textContent = data.model.error;
+        } else {
+          modelNote.textContent = 'Trained classifier: not trained yet. See the README for the training command.';
+        }
+        if (metrics && metrics.methods) {
+          const baseline = metrics.methods.positive_only_baseline || {};
+          const method = metrics.methods.dual_polarity_method || {};
+          const trained = metrics.methods.dual_polarity_trained;
+          const trainedRow = trained ? `<tr><td>Trained · ±</td><td>${formatScore(trained.precision)}</td><td>${formatScore(trained.recall)}</td><td>${formatScore(trained.f_measure)}</td></tr>` : '';
+          document.getElementById('evalStatus').textContent = `${metrics.images_with_annotations} LABELED IMAGES`;
+          metricsPanel.innerHTML = `<table class="metric-table"><thead><tr><th>Method</th><th>Precision</th><th>Recall</th><th>F-measure</th></tr></thead><tbody><tr><td>Baseline · +</td><td>${formatScore(baseline.precision)}</td><td>${formatScore(baseline.recall)}</td><td>${formatScore(baseline.f_measure)}</td></tr><tr><td>Full · ±</td><td>${formatScore(method.precision)}</td><td>${formatScore(method.recall)}</td><td>${formatScore(method.f_measure)}</td></tr>${trainedRow}</tbody></table><p class="footnote">Micro scores · one-to-one box matching · IoU ≥ 0.5</p>`;
+        } else {
+          document.getElementById('evalStatus').textContent = 'NO LABELED RUN';
+          metricsPanel.innerHTML = `<p class="empty-eval">No dataset metrics saved yet. After placing the labeled images, run <span class="kbd">python -m src.evaluate ...</span> from the project folder.</p>`;
+        }
+        if (Array.isArray(data.parameter_study) && data.parameter_study.length) {
+          const values = data.parameter_study.map(row => Number(row.f_measure)).filter(Number.isFinite);
+          const max = Math.max(0.01, ...values);
+          studyPanel.innerHTML = '<strong style="font-size:12px">Parameter study · F-measure</strong>' + data.parameter_study.map(row => {
+            const value = Number(row.f_measure);
+            const width = Math.max(0, Math.min(100, value / max * 100));
+            return `<div class="study-row"><span>Δ ${row.delta} · var ${Number(row.max_variation).toFixed(2)}</span><div class="bar-bg"><div class="bar" style="width:${width}%"></div></div><b>${formatScore(value)}</b></div>`;
+          }).join('');
+        } else {
+          studyPanel.innerHTML = '<p class="empty-eval">Parameter bars appear here after the Δ / max_variation study is run.</p>';
+        }
+      } catch (error) {
+        document.getElementById('evalStatus').textContent = 'SERVER UNAVAILABLE';
+        metricsPanel.innerHTML = '<p class="empty-eval">Start the dashboard from the project folder to load saved evaluation results.</p>';
+        studyPanel.innerHTML = '<p class="empty-eval">No parameter study loaded.</p>';
+      }
+    }
+
+    document.getElementById('chooseBtn').addEventListener('click', () => fileInput.click());
+    document.getElementById('sampleBtn').addEventListener('click', loadSample);
+    document.getElementById('runBtn').addEventListener('click', analyze);
+    fileInput.addEventListener('change', event => loadFile(event.target.files[0]));
+    for (const [id, output, formatter] of [
+      ['delta', 'deltaValue', value => value],
+      ['variation', 'variationValue', value => (Number(value) / 100).toFixed(2)],
+      ['gap', 'gapValue', value => (Number(value) / 10).toFixed(1) + '× height'],
+    ]) {
+      document.getElementById(id).addEventListener('input', event => {
+        document.getElementById(output).textContent = formatter(event.target.value);
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => { if (currentImageData) analyze(); }, 450);
+      });
+    }
+    for (const eventName of ['dragenter', 'dragover']) dropZone.addEventListener(eventName, event => { event.preventDefault(); dropZone.classList.add('over'); });
+    for (const eventName of ['dragleave', 'drop']) dropZone.addEventListener(eventName, event => { event.preventDefault(); dropZone.classList.remove('over'); });
+    dropZone.addEventListener('drop', event => loadFile(event.dataTransfer.files[0]));
+    loadResults();
+  </script>
+</body>
+</html>
