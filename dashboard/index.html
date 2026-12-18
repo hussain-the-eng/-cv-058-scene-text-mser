@@ -58,6 +58,7 @@
     .control-label span:last-child { color: #367f77; font-variant-numeric: tabular-nums; }
     input[type=range] { width: 100%; accent-color: #31978b; }
     .hint { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+    select { width: 100%; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); padding: 8px 9px; font-size: 12px; }
     .legend { display: flex; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: 11px; }
     .legend span { display: flex; align-items: center; gap: 6px; }
     .dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
@@ -128,6 +129,12 @@
               <div class="actions"><button class="btn full" id="chooseBtn">Choose image</button><button class="btn full" id="sampleBtn">Load sample</button></div>
             </div>
             <div class="file-name" id="fileName">No image selected</div>
+            <div class="control" id="exampleBox" hidden>
+              <div class="control-label"><label for="exampleSelect">Example set</label><span id="exampleCount"></span></div>
+              <select id="exampleSelect"></select>
+              <div class="actions"><button class="btn full" id="examplePrev">← Previous</button><button class="btn full" id="exampleNext">Next →</button></div>
+              <p class="hint">Generated signs with their labels in green. Not ICDAR, not a result.</p>
+            </div>
             <div class="control">
               <div class="control-label"><label for="delta">MSER Δ</label><span id="deltaValue">5</span></div>
               <input id="delta" type="range" min="1" max="12" value="5">
@@ -205,6 +212,8 @@
     const dropZone = document.getElementById('dropZone');
     const errorBox = document.getElementById('errorBox');
     let currentImageData = '';
+    let currentExample = '';
+    let exampleNames = [];
     let debounceTimer = null;
 
     function setError(message) {
@@ -216,7 +225,7 @@
       return Number.isFinite(Number(value)) ? (Number(value) * 100).toFixed(1) + '%' : '—';
     }
 
-    function draw(canvasId, placeholderId, dataUrl, boxes, color, lineWidth) {
+    function draw(canvasId, placeholderId, dataUrl, boxes, color, lineWidth, truth = []) {
       const canvas = document.getElementById(canvasId);
       const placeholder = document.getElementById(placeholderId);
       const image = new Image();
@@ -228,6 +237,11 @@
         canvas.style.height = 'auto';
         const context = canvas.getContext('2d');
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        context.lineWidth = 2;
+        context.strokeStyle = '#2faa4b';
+        for (const [x1, y1, x2, y2] of truth) {
+          context.strokeRect(x1 * scale, y1 * scale, (x2 - x1) * scale, (y2 - y1) * scale);
+        }
         context.lineWidth = lineWidth;
         context.strokeStyle = color;
         context.fillStyle = color;
@@ -254,6 +268,7 @@
         delta: Number(document.getElementById('delta').value),
         max_variation: Number(document.getElementById('variation').value) / 100,
         max_gap_height_ratio: Number(document.getElementById('gap').value) / 10,
+        example: currentExample,
       };
       try {
         const response = await fetch('/api/analyze', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)});
@@ -265,15 +280,15 @@
         document.getElementById('fullCount').textContent = result.full_boxes.length;
         document.getElementById('timeValue').textContent = result.elapsed_ms + ' ms';
         draw('regionsCanvas', 'emptyRegions', currentImageData, result.candidate_boxes, '#37a69b', 1.25);
-        draw('baselineCanvas', 'emptyBaseline', currentImageData, result.baseline_boxes, '#ef624f', 2.5);
-        draw('fullCanvas', 'emptyFull', currentImageData, result.full_boxes, '#ef624f', 2.5);
+        draw('baselineCanvas', 'emptyBaseline', currentImageData, result.baseline_boxes, '#ef624f', 2.5, result.ground_truth);
+        draw('fullCanvas', 'emptyFull', currentImageData, result.full_boxes, '#ef624f', 2.5, result.ground_truth);
         const trainedView = document.getElementById('trainedView');
         const hasModel = Array.isArray(result.trained_boxes);
         trainedView.hidden = !hasModel;
         document.getElementById('views').classList.toggle('has-model', hasModel);
         if (hasModel) {
           document.getElementById('trainedNote').textContent = `Learned model replaces the hand-set filters · ${result.trained_boxes.length} word boxes`;
-          draw('trainedCanvas', 'emptyTrained', currentImageData, result.trained_boxes, '#ef624f', 2.5);
+          draw('trainedCanvas', 'emptyTrained', currentImageData, result.trained_boxes, '#ef624f', 2.5, result.ground_truth);
         }
       } catch (error) {
         setError(error.message);
@@ -296,11 +311,55 @@
       const reader = new FileReader();
       reader.onload = () => {
         currentImageData = String(reader.result);
+        currentExample = '';
         document.getElementById('fileName').textContent = file.name;
         setError('');
         analyze();
       };
       reader.readAsDataURL(file);
+    }
+
+    async function loadExample(name) {
+      if (!name) return;
+      setError('');
+      try {
+        const response = await fetch(`/examples/images/${encodeURIComponent(name)}.jpg`);
+        if (!response.ok) throw new Error('Could not load the example picture');
+        const blob = await response.blob();
+        currentImageData = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(new Error('Could not read the example picture'));
+          reader.readAsDataURL(blob);
+        });
+        currentExample = name;
+        document.getElementById('exampleSelect').value = name;
+        document.getElementById('fileName').textContent = `${name} · generated example, not ICDAR`;
+        await analyze();
+      } catch (error) {
+        setError(error.message);
+      }
+    }
+
+    function stepExample(step) {
+      if (!exampleNames.length) return;
+      const index = Math.max(0, exampleNames.indexOf(currentExample));
+      const next = currentExample ? (index + step + exampleNames.length) % exampleNames.length : 0;
+      loadExample(exampleNames[next]);
+    }
+
+    async function loadExampleList() {
+      try {
+        const response = await fetch('/api/examples');
+        const data = await response.json();
+        exampleNames = Array.isArray(data.items) ? data.items : [];
+      } catch (error) {
+        exampleNames = [];
+      }
+      if (!exampleNames.length) return;
+      document.getElementById('exampleSelect').innerHTML = exampleNames.map(name => `<option value="${name}">${name}</option>`).join('');
+      document.getElementById('exampleCount').textContent = `${exampleNames.length} pictures`;
+      document.getElementById('exampleBox').hidden = false;
     }
 
     async function loadSample() {
@@ -309,6 +368,7 @@
         const response = await fetch('/api/sample', {method: 'POST'});
         const result = await response.json();
         currentImageData = result.image;
+        currentExample = '';
         document.getElementById('fileName').textContent = 'Built-in synthetic sample · not dataset data';
         await analyze();
       } catch (error) {
@@ -364,6 +424,9 @@
 
     document.getElementById('chooseBtn').addEventListener('click', () => fileInput.click());
     document.getElementById('sampleBtn').addEventListener('click', loadSample);
+    document.getElementById('exampleSelect').addEventListener('change', event => loadExample(event.target.value));
+    document.getElementById('examplePrev').addEventListener('click', () => stepExample(-1));
+    document.getElementById('exampleNext').addEventListener('click', () => stepExample(1));
     document.getElementById('runBtn').addEventListener('click', analyze);
     fileInput.addEventListener('change', event => loadFile(event.target.files[0]));
     for (const [id, output, formatter] of [
@@ -381,6 +444,7 @@
     for (const eventName of ['dragleave', 'drop']) dropZone.addEventListener(eventName, event => { event.preventDefault(); dropZone.classList.remove('over'); });
     dropZone.addEventListener('drop', event => loadFile(event.dataTransfer.files[0]));
     loadResults();
+    loadExampleList();
   </script>
 </body>
 </html>

@@ -4,6 +4,7 @@ import argparse
 import base64
 import csv
 import json
+import re
 import time
 import webbrowser
 from dataclasses import replace
@@ -15,6 +16,7 @@ import cv2
 import numpy as np
 
 from .classifier import CharClassifier
+from .dataset import parse_annotation_file
 from .features import DetectionConfig, detect_character_candidates, detect_words, group_characters
 
 
@@ -22,6 +24,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DASHBOARD_FILE = PROJECT_ROOT / "dashboard" / "index.html"
 RESULTS_DIR = PROJECT_ROOT / "results"
 MODEL_FILE = PROJECT_ROOT / "models" / "char_classifier.json"
+EXAMPLES_DIR = PROJECT_ROOT / "examples"
+EXAMPLE_NAME = re.compile(r"^[A-Za-z0-9_-]{1,60}$")
 MAX_REQUEST_BYTES = 23 * 1024 * 1024  # a 16 MB image grows by a third as base64
 MAX_ANALYSIS_SIDE = 1600  # larger photos are shrunk so letters fit the MSER area limits
 
@@ -61,6 +65,24 @@ def _current_model() -> tuple[CharClassifier | None, str]:
         except (OSError, ValueError, KeyError, json.JSONDecodeError) as error:
             _model_cache.update(stamp=stamp, model=None, error=f"Could not read the trained model: {error}")
     return _model_cache["model"], str(_model_cache["error"])
+
+
+def _example_names() -> list[str]:
+    """Names of the generated example pictures, if the examples folder is there."""
+    folder = EXAMPLES_DIR / "images"
+    if not folder.is_dir():
+        return []
+    return sorted(path.stem for path in folder.glob("*.jpg") if EXAMPLE_NAME.match(path.stem))
+
+
+def _example_truth(name: object) -> list[list[int]]:
+    if not isinstance(name, str) or not EXAMPLE_NAME.match(name):
+        return []
+    label_file = EXAMPLES_DIR / "ground_truth" / f"gt_{name}.txt"
+    if not label_file.is_file():
+        return []
+    boxes, _ = parse_annotation_file(label_file)
+    return [_box_data(box) for box in boxes]
 
 
 def _analyze(payload: dict[str, object]) -> dict[str, object]:
@@ -113,6 +135,7 @@ def _analyze(payload: dict[str, object]) -> dict[str, object]:
         "baseline_boxes": [original_box(box) for box in baseline_words],
         "full_boxes": [original_box(box) for box in full_words],
         "trained_boxes": None if trained_words is None else [original_box(box) for box in trained_words],
+        "ground_truth": _example_truth(payload.get("example")),
         "settings": {
             "delta": config.delta,
             "max_variation": config.max_variation,
@@ -173,6 +196,21 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if path == "/api/results":
             self._send_json(200, _read_saved_results())
             return
+        if path == "/api/examples":
+            self._send_json(200, {"items": _example_names()})
+            return
+        if path.startswith("/examples/images/") and path.endswith(".jpg"):
+            name = path[len("/examples/images/"):-len(".jpg")]
+            file = EXAMPLES_DIR / "images" / f"{name}.jpg"
+            if EXAMPLE_NAME.match(name) and file.is_file():
+                data = file.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/jpeg")
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(data)
+                return
         self.send_error(404)
 
     def do_POST(self) -> None:
