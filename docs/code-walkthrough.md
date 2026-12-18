@@ -20,7 +20,7 @@ MSER finds light blobs on a dark background. To find dark text on a light backgr
 
 By default (`passes_hand_filters`), a region must have a sensible height, a width-to-height ratio between 0.08 and 1.2, a solidity of at least 0.15 (how much of its convex outline it fills), and a stroke width that is a reasonable share of its height. The stroke width comes from a distance transform: for each pixel inside the region, how far it is from the nearest background pixel. Twice the median of that is the stroke width.
 
-Duplicates are removed next (`_deduplicate`). MSER often gives several nearly identical regions for one letter, so two boxes that overlap by 90% or more count as one.
+Duplicates are removed next (`_deduplicate`). MSER often gives several nearly identical regions for one letter, so two boxes with an IoU of 0.9 or more count as one, and I keep the one with the better solidity (or, with a trained model, the better score).
 
 ## Step 3: group letters into words (`group_characters`)
 
