@@ -104,6 +104,7 @@ src/features.py
 src/classifier.py
 src/train_classifier.py
 src/smoke_test.py
+src/make_demo.py
 src/prepare_data.py
 src/evaluate.py
 src/parameter_study.py
@@ -126,7 +127,7 @@ The evaluator matches boxes one-to-one at IoU ≥ 0.5 and reports micro precisio
 
 The report is two A4 pages at most, 11 pt, saved as `report/report.pdf`. I fill in `report/report_template.md` only after the code has produced real metrics. It needs one results table, one figure, the failures I saw, and one limitation. At the demo I have to run the code live and explain every method choice.
 
-`demo/README.md` explains a generated walkthrough image. It is not ICDAR data and it is not a result.
+`demo/README.md` explains a generated walkthrough image. It is not ICDAR data and it is not a result. `python -m src.make_demo` draws it again.
 
 ## Commits and AI use
 
