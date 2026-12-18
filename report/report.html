@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>CV-058 Scene-text detection with MSER</title>
+<style>
+@page { size: A4; margin: 14mm 16mm; }
+body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 11pt; line-height: 1.28; color: #111; margin: 0; }
+h1 { font-size: 15pt; margin: 0 0 3px 0; }
+h2 { font-size: 11.5pt; margin: 9px 0 2px 0; }
+p { margin: 2px 0 3px 0; }
+.meta { font-size: 9.5pt; margin-bottom: 4px; }
+table { border-collapse: collapse; width: 100%; font-size: 10pt; margin: 4px 0; }
+th, td { border: 1px solid #888; padding: 2px 5px; text-align: left; }
+td.n, th.n { text-align: right; }
+.fig { text-align: center; margin: 4px 0 0 0; }
+.fig img { width: 112mm; }
+.cap { font-size: 9.5pt; margin: 1px 0 3px 0; }
+ul { margin: 2px 0 3px 16px; padding: 0; }
+li { margin: 0 0 1px 0; }
+.ref { font-size: 9.5pt; }
+</style></head><body>
+<h1>Scene-text detection with MSER</h1>
+<div class="meta"><b>Student:</b> Hussain Khalil Ibrahim (حسين خليل ابراهيم) &nbsp; <b>Department:</b> Computer Engineering &nbsp; <b>Study:</b> Evening<br>
+<b>Course:</b> COM404 Computer Vision &nbsp; <b>Project:</b> CV-058 &nbsp; <b>Date:</b> 18 December 2026<br>
+<b>Repository:</b> https://github.com/hussain-the-eng/-cv-058-scene-text-mser</div>
+
+<h2>1. Problem</h2>
+<p>The program finds words in photos of shop signs and other scene text. A box is correct when it covers a labelled word with IoU of at least 0.5. The output is a list of word boxes per image, and a local dashboard shows them on the picture.</p>
+
+<h2>2. Data</h2>
+<p>The target data is ICDAR 2013 Robust Reading, Challenge 2 (Focused Scene Text), Task 2.1 word localization. I downloaded the label files: the training set has 229 images with 849 word boxes, and the test set has 233 images with 1095 word boxes (counted with my own parser). I have not yet run the ICDAR images through the code, so nothing below is an ICDAR result.</p>
+<p>To show the program working without the dataset, the repository has an example set of 30 pictures that my code generates, with 53 labelled words. These are not photos and not ICDAR.</p>
+
+<h2>3. Method</h2>
+<ul>
+<li>MSER from OpenCV with Δ = 5, max variation 0.25, area 60 to 14400 pixels. These are the starting values; the parameter study on the training images is still to run.</li>
+<li>Run MSER on the image and on its inverse, so dark-on-light and light-on-dark letters are both found. The baseline uses the original image only.</li>
+<li>Keep regions that pass hand-set limits on aspect ratio, solidity and stroke width. Remove duplicate boxes at IoU 0.9.</li>
+<li>Join letters into words when they sit close on a line, have similar height and similar stroke width.</li>
+<li>Evaluate with one-to-one greedy matching at IoU 0.5, micro precision, recall and F-measure. Boxes marked <code>###</code> are ignored.</li>
+<li>Training step: a logistic regression on eight region features replaces the hand limits. Labels come from the ground truth (a region is a letter if at least 80% of it is inside a word box). The code is written and tested; I have not trained it on ICDAR, so no model is in the repository.</li>
+</ul>
+
+<h2>4. Results</h2>
+<table>
+<tr><th>Method</th><th>Data</th><th class="n">Precision</th><th class="n">Recall</th><th class="n">F-measure</th></tr>
+<tr><td>Positive-only MSER baseline</td><td>ICDAR 2013 test</td><td class="n">not run</td><td class="n">not run</td><td class="n">not run</td></tr>
+<tr><td>Dual-polarity MSER method</td><td>ICDAR 2013 test</td><td class="n">not run</td><td class="n">not run</td><td class="n">not run</td></tr>
+<tr><td>Dual-polarity + trained classifier</td><td>ICDAR 2013 test</td><td class="n">not run</td><td class="n">not run</td><td class="n">not run</td></tr>
+<tr><td>Positive-only MSER baseline</td><td>30 generated pictures</td><td class="n">0.304</td><td class="n">0.264</td><td class="n">0.283</td></tr>
+<tr><td>Dual-polarity MSER method</td><td>30 generated pictures</td><td class="n">0.712</td><td class="n">0.792</td><td class="n">0.750</td></tr>
+</table>
+<p class="cap">The last two rows come from <code>python -m src.evaluate</code> on the generated example set (53 words). They show how the code behaves. They are not ICDAR results and say nothing about real photos.</p>
+<div class="fig"><img src="figure_examples.png"></div>
+<p class="cap"><b>Figure 1.</b> Pictures sign_01 to sign_03 of the generated example set. Left: baseline. Right: dual-polarity method. Green: labelled words. Red: detections.</p>
+
+<h2>5. Analysis</h2>
+<p>On the example set the second pass on the inverted image is what matters: true positives go from 14 to 42 and missed words from 39 to 11. In the three pictures of Figure 1 the baseline found none of the six dark-on-light words and drew small boxes on letter holes instead. The dual method still makes 17 false boxes. In sign_03 it draws a box on a white square and a circle that are not text. In sign_02 the box around CAFE is taller than the word because a diagonal line was grouped with the letters.</p>
+
+<h2>6. Limits and next step</h2>
+<p><b>Limit:</b> the code has only been scored on pictures I generated, so I cannot say yet how it behaves on real photos with perspective, blur and reflections. <b>Next:</b> run the parameter study and train the classifier on the ICDAR training images, then score the three methods on the ICDAR test images and replace the "not run" rows. The trained classifier should remove false boxes like the white square in sign_03.</p>
+
+<h2>References and AI-use note</h2>
+<p class="ref">D. Karatzas et al., ICDAR 2013 Robust Reading Competition, ICDAR 2013. J. Matas et al., Robust wide-baseline stereo from maximally stable extremal regions, BMVC 2002. G. Bradski, The OpenCV Library, 2000. AI use: I used OpenAI ChatGPT/Codex for the first scaffolding, code drafts and documentation, and Anthropic's Claude for debugging, the training code, the example generator, the code walkthrough and rewording. Details are in the README. All commits are dated 18 December 2026, the day I put the project in git.</p>
+</body></html>

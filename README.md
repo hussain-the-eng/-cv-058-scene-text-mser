@@ -130,6 +130,9 @@ docs/code-walkthrough.md
 models/        (created by the training command)
 results/
 report/report_template.md
+report/report.pdf
+report/report.html
+report/figure_examples.png
 ```
 
 ## Method
@@ -144,7 +147,7 @@ The evaluator matches boxes one-to-one at IoU ≥ 0.5 and reports micro precisio
 
 ## Report and demo
 
-The report is two A4 pages at most, 11 pt, saved as `report/report.pdf`. I fill in `report/report_template.md` only after the code has produced real metrics. It needs one results table, one figure, the failures I saw, and one limitation. At the demo I have to run the code live and explain every method choice.
+The report is two A4 pages, 11 pt, saved as `report/report.pdf` (source: `report/report.html`). Its ICDAR rows say "not run" because I have not run ICDAR yet. The only numbers in it come from the generated example set and are labelled that way. I will replace the "not run" rows after the real run. It has one results table, one figure, the failures I saw, and one limitation. At the demo I have to run the code live and explain every method choice.
 
 `demo/README.md` explains a generated walkthrough image. It is not ICDAR data and it is not a result. `python -m src.make_demo` draws it again.
 
